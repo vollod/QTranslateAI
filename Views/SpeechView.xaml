@@ -1,0 +1,297 @@
+<UserControl x:Class="QTranslateAI.Views.SpeechView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:services="clr-namespace:QTranslateAI.Services">
+    <ScrollViewer x:Name="SpeechScroll"
+                  VerticalScrollBarVisibility="Auto"
+                  HorizontalScrollBarVisibility="Disabled"
+                  SizeChanged="OnSpeechScrollSizeChanged">
+        <Grid x:Name="SpeechRootGrid" Margin="14,12">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <!-- Статус речевого конвейера и быстрый переключатель режима (3 звена / 2 звена Audio-LLM) -->
+            <Border Grid.Row="0" Style="{StaticResource CardBorder}" Padding="12,8" Margin="0,0,0,10">
+                <StackPanel>
+                    <WrapPanel Margin="0,0,0,6">
+                        <RadioButton Content="{Binding [Speech_ModeClassicShort], Source={x:Static services:LocalizationService.Instance}}"
+                                     Style="{StaticResource SegmentedRadio}"
+                                     IsChecked="{Binding PipelineMode, Converter={StaticResource EnumEquals}, ConverterParameter=ClassicThreeStage}"
+                                     Margin="0,0,6,4" />
+                        <RadioButton Content="{Binding [Speech_ModeDirectShort], Source={x:Static services:LocalizationService.Instance}}"
+                                     Style="{StaticResource SegmentedRadio}"
+                                     IsChecked="{Binding PipelineMode, Converter={StaticResource EnumEquals}, ConverterParameter=DirectAudioLlm}"
+                                     Margin="0,0,6,4" />
+                    </WrapPanel>
+
+                    <!-- Классическая 3-звенная цепочка -->
+                    <UniformGrid x:Name="PipelineStatusGrid"
+                                 Columns="3"
+                                 Visibility="{Binding IsClassicMode, Converter={StaticResource BoolToVis}}">
+                        <StackPanel Margin="0,2,10,2">
+                            <TextBlock Text="{Binding [Speech_Stage1], Source={x:Static services:LocalizationService.Instance}}" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" />
+                            <TextBlock Text="{Binding SttPipelineStatus}" FontSize="12" FontWeight="SemiBold" Foreground="#93C5FD" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+
+                        <StackPanel Margin="0,2,10,2">
+                            <TextBlock Text="{Binding [Speech_Stage2], Source={x:Static services:LocalizationService.Instance}}" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" />
+                            <TextBlock Text="{Binding LlmPipelineStatus}" FontSize="12" FontWeight="SemiBold" Foreground="#93C5FD" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+
+                        <StackPanel Margin="0,2,0,2">
+                            <TextBlock Text="{Binding [Speech_Stage3], Source={x:Static services:LocalizationService.Instance}}" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" />
+                            <TextBlock Text="{Binding TtsPipelineStatus}" FontSize="12" FontWeight="SemiBold" Foreground="#34D399" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                    </UniformGrid>
+
+                    <!-- Прямой 2-звенный аудиоперевод (Audio-LLM -> Потоковый TTS) -->
+                    <UniformGrid x:Name="DirectPipelineStatusGrid"
+                                 Columns="2"
+                                 Visibility="{Binding IsDirectAudioMode, Converter={StaticResource BoolToVis}}">
+                        <StackPanel Margin="0,2,10,2">
+                            <TextBlock Text="{Binding [Speech_StageAudioLlm], Source={x:Static services:LocalizationService.Instance}}" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" />
+                            <TextBlock Text="{Binding SttPipelineStatus}" FontSize="12" FontWeight="SemiBold" Foreground="#93C5FD" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+
+                        <StackPanel Margin="0,2,0,2">
+                            <TextBlock Text="{Binding [Speech_StageTtsDirect], Source={x:Static services:LocalizationService.Instance}}" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" />
+                            <TextBlock Text="{Binding TtsPipelineStatus}" FontSize="12" FontWeight="SemiBold" Foreground="#34D399" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                    </UniformGrid>
+                </StackPanel>
+            </Border>
+
+            <!-- Оперативные параметры захвата и вывода звука (складываются в 1 колонку при ширине < 700px) -->
+            <Border Grid.Row="1" Style="{StaticResource CardBorder}" Margin="0,0,0,10">
+                <Grid x:Name="SpeechSettingsGrid">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition x:Name="SpeechLeftCol" Width="*" />
+                        <ColumnDefinition x:Name="SpeechGapCol" Width="18" />
+                        <ColumnDefinition x:Name="SpeechRightCol" Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition x:Name="SpeechTopRow" Height="Auto" />
+                        <RowDefinition x:Name="SpeechGapRow" Height="0" />
+                        <RowDefinition x:Name="SpeechBottomRow" Height="0" />
+                    </Grid.RowDefinitions>
+
+                    <!-- Левая колонка: Источник захвата и языки -->
+                    <StackPanel x:Name="LeftSettingsPanel" Grid.Column="0" Grid.Row="0">
+                        <TextBlock Text="{Binding [Speech_SourceAndLang], Source={x:Static services:LocalizationService.Instance}}"
+                                   FontSize="13"
+                                   FontWeight="SemiBold"
+                                   Margin="0,0,0,8" />
+
+                        <WrapPanel Margin="0,0,0,6">
+                            <RadioButton Content="{Binding [Speech_SystemAudio], Source={x:Static services:LocalizationService.Instance}}"
+                                         Style="{StaticResource SegmentedRadio}"
+                                         IsChecked="{Binding AudioSourceType, Converter={StaticResource EnumEquals}, ConverterParameter=SystemLoopback}"
+                                         Margin="0,0,6,6" />
+                            <RadioButton Content="{Binding [Speech_Microphone], Source={x:Static services:LocalizationService.Instance}}"
+                                         Style="{StaticResource SegmentedRadio}"
+                                         IsChecked="{Binding AudioSourceType, Converter={StaticResource EnumEquals}, ConverterParameter=Microphone}"
+                                         Margin="0,0,0,6" />
+                        </WrapPanel>
+
+                        <StackPanel Margin="0,0,0,8" Visibility="{Binding IsMicrophoneMode, Converter={StaticResource BoolToVis}}">
+                            <TextBlock Text="{Binding [Speech_MicLabel], Source={x:Static services:LocalizationService.Instance}}" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,3" />
+                            <ComboBox ItemsSource="{Binding MicrophoneDevices}"
+                                      SelectedItem="{Binding SelectedMicrophone}"
+                                      DisplayMemberPath="DisplayName"
+                                      Style="{StaticResource DarkComboBox}" />
+                        </StackPanel>
+
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="10" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="{Binding [Speech_SttLang], Source={x:Static services:LocalizationService.Instance}}" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,3" />
+                                <ComboBox ItemsSource="{Binding SpeechSourceLanguages}"
+                                          SelectedItem="{Binding SelectedSpeechLanguage}"
+                                          DisplayMemberPath="LocalizedName"
+                                          Style="{StaticResource DarkComboBox}" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="{Binding [Speech_TargetLang], Source={x:Static services:LocalizationService.Instance}}" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,3" />
+                                <ComboBox ItemsSource="{Binding TargetLanguages}"
+                                          SelectedItem="{Binding SelectedTargetLanguage}"
+                                          DisplayMemberPath="LocalizedName"
+                                          Style="{StaticResource DarkComboBox}" />
+                            </StackPanel>
+                        </Grid>
+                    </StackPanel>
+
+                    <!-- Правая колонка: Вывод в наушники/динамики, скорость 5-200%, усиление 0-200% -->
+                    <StackPanel x:Name="RightSettingsPanel" Grid.Column="2" Grid.Row="0">
+                        <DockPanel Margin="0,0,0,8">
+                            <TextBlock Text="{Binding [Speech_OutputControl], Source={x:Static services:LocalizationService.Instance}}"
+                                       FontSize="13"
+                                       FontWeight="SemiBold"
+                                       VerticalAlignment="Center" />
+                            <Button Content="{Binding [Speech_Refresh], Source={x:Static services:LocalizationService.Instance}}"
+                                    ToolTip="{Binding [Speech_RefreshTip], Source={x:Static services:LocalizationService.Instance}}"
+                                    DockPanel.Dock="Right"
+                                    HorizontalAlignment="Right"
+                                    Style="{StaticResource SecondaryButton}"
+                                    Padding="8,3"
+                                    FontSize="11"
+                                    Command="{Binding RefreshDevicesCommand}" />
+                        </DockPanel>
+
+                        <StackPanel Margin="0,0,0,8">
+                            <TextBlock Text="{Binding [Speech_OutputDevice], Source={x:Static services:LocalizationService.Instance}}" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,3" />
+                            <ComboBox ItemsSource="{Binding OutputDevices}"
+                                      SelectedItem="{Binding SelectedOutputDevice}"
+                                      DisplayMemberPath="DisplayName"
+                                      Style="{StaticResource DarkComboBox}" />
+                        </StackPanel>
+
+                        <WrapPanel Margin="0,0,0,6">
+                            <CheckBox IsChecked="{Binding EnableTtsOutput}"
+                                      Foreground="{StaticResource TextPrimaryBrush}"
+                                      Margin="0,0,14,4"
+                                      Content="{Binding [Speech_EnableTts], Source={x:Static services:LocalizationService.Instance}}" />
+                            <CheckBox IsChecked="{Binding AutoDucking}"
+                                      Foreground="{StaticResource TextPrimaryBrush}"
+                                      Margin="0,0,0,4"
+                                      Content="{Binding [Speech_AutoDucking], Source={x:Static services:LocalizationService.Instance}}" />
+                        </WrapPanel>
+
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="12" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+
+                            <StackPanel Grid.Column="0">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="{Binding [Speech_Speed], Source={x:Static services:LocalizationService.Instance}}" FontSize="11.5" TextTrimming="CharacterEllipsis" Foreground="{StaticResource TextSecondaryBrush}" />
+                                    <TextBlock Grid.Column="1" Text="{Binding TtsSpeed, StringFormat={}{0:P0}}" FontFamily="Consolas" FontSize="12" FontWeight="SemiBold" Foreground="#93C5FD" />
+                                </Grid>
+                                <Slider Minimum="0.05" Maximum="2.0" TickFrequency="0.05" IsSnapToTickEnabled="True" Value="{Binding TtsSpeed}" Margin="0,3,0,0" />
+                            </StackPanel>
+
+                            <StackPanel Grid.Column="2">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="{Binding [Speech_Volume], Source={x:Static services:LocalizationService.Instance}}" FontSize="11.5" TextTrimming="CharacterEllipsis" Foreground="{StaticResource TextSecondaryBrush}" />
+                                    <TextBlock Grid.Column="1" Text="{Binding TtsVolume, StringFormat={}{0:P0}}" FontFamily="Consolas" FontSize="12" FontWeight="SemiBold" Foreground="#34D399" />
+                                </Grid>
+                                <Slider Minimum="0.0" Maximum="2.0" TickFrequency="0.05" IsSnapToTickEnabled="True" Value="{Binding TtsVolume}" Margin="0,3,0,0" />
+                            </StackPanel>
+                        </Grid>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- Управление прослушиванием и индикатор уровня громкости -->
+            <Border Grid.Row="2" Style="{StaticResource CardBorder}" Padding="12,8" Margin="0,0,0,10">
+                <WrapPanel VerticalAlignment="Center">
+                    <Button Command="{Binding ToggleListeningCommand}"
+                            MinWidth="160"
+                            Margin="0,2,12,2">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource PrimaryButton}">
+                                <Setter Property="Content" Value="{Binding [Speech_Start], Source={x:Static services:LocalizationService.Instance}}" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsListening}" Value="True">
+                                        <Setter Property="Content" Value="{Binding [Speech_Stop], Source={x:Static services:LocalizationService.Instance}}" />
+                                        <Setter Property="Background" Value="{StaticResource DangerBgBrush}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                    </Button>
+
+                    <StackPanel VerticalAlignment="Center" Width="150" Margin="0,2,12,2">
+                        <TextBlock Text="{Binding [Speech_VadLevel], Source={x:Static services:LocalizationService.Instance}}" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,3" />
+                        <ProgressBar Minimum="0" Maximum="100" Value="{Binding InputLevel}" Height="8" Background="#0B0F17" Foreground="#2563EB" BorderThickness="0" />
+                    </StackPanel>
+
+                    <Button Content="{Binding [Speech_Export], Source={x:Static services:LocalizationService.Instance}}"
+                            ToolTip="{Binding [Speech_ExportTip], Source={x:Static services:LocalizationService.Instance}}"
+                            Style="{StaticResource SecondaryButton}"
+                            Command="{Binding ExportSubtitlesCommand}"
+                            Margin="0,2,6,2" />
+                    <Button Content="{Binding [Speech_Clear], Source={x:Static services:LocalizationService.Instance}}"
+                            Style="{StaticResource SecondaryButton}"
+                            Command="{Binding ClearSubtitlesCommand}"
+                            Margin="0,2,12,2" />
+
+                    <TextBlock Text="{Binding StatusMessage}"
+                               VerticalAlignment="Center"
+                               FontSize="12"
+                               Foreground="{StaticResource TextSecondaryBrush}"
+                               TextWrapping="Wrap"
+                               Margin="0,2,0,2" />
+                </WrapPanel>
+            </Border>
+
+            <!-- Живая лента субтитров -->
+            <Border Grid.Row="3" Style="{StaticResource CardBorder}" MinHeight="150">
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Top"
+                               Text="{Binding [Speech_FeedTitle], Source={x:Static services:LocalizationService.Instance}}"
+                               FontSize="13"
+                               FontWeight="SemiBold"
+                               TextTrimming="CharacterEllipsis"
+                               Margin="0,0,0,8" />
+
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <ItemsControl ItemsSource="{Binding Subtitles}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Background="{StaticResource BgPrimaryBrush}"
+                                            BorderBrush="{StaticResource BorderHairlineBrush}"
+                                            BorderThickness="1"
+                                            CornerRadius="6"
+                                            Padding="10,7"
+                                            Margin="0,0,0,6">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="66" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Grid.Column="0"
+                                                       Text="{Binding TimeLabel}"
+                                                       FontFamily="Consolas"
+                                                       FontSize="11.5"
+                                                       Foreground="#64748B" />
+                                            <StackPanel Grid.Column="1">
+                                                <TextBlock Text="{Binding SourceText}"
+                                                           FontSize="12"
+                                                           Foreground="{StaticResource TextSecondaryBrush}"
+                                                           TextWrapping="Wrap" />
+                                                <TextBlock Text="{Binding TranslatedText}"
+                                                           FontSize="13"
+                                                           FontWeight="SemiBold"
+                                                           Foreground="#93C5FD"
+                                                           TextWrapping="Wrap"
+                                                           Margin="0,3,0,0" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </DockPanel>
+            </Border>
+        </Grid>
+    </ScrollViewer>
+</UserControl>

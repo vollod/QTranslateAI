@@ -1,0 +1,50 @@
+<Window x:Class="QTranslateAI.Native.ScreenCaptureOverlay"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:services="clr-namespace:QTranslateAI.Services"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        Topmost="True"
+        ShowInTaskbar="False"
+        ResizeMode="NoResize"
+        Cursor="Cross"
+        KeyDown="OnWindowKeyDown">
+    <Grid>
+        <Image x:Name="FrozenScreenImage" Stretch="Fill" />
+        <Canvas x:Name="OverlayCanvas"
+                Background="#66000000"
+                MouseLeftButtonDown="OnCanvasMouseLeftButtonDown"
+                MouseMove="OnCanvasMouseMove"
+                MouseLeftButtonUp="OnCanvasMouseLeftButtonUp">
+            <Rectangle x:Name="SelectionRect"
+                       Stroke="#3B82F6"
+                       StrokeThickness="2"
+                       Fill="#223B82F6"
+                       Visibility="Collapsed" />
+            <Border x:Name="DimensionBadge"
+                    Background="#E60F172A"
+                    BorderBrush="#334155"
+                    BorderThickness="1"
+                    CornerRadius="4"
+                    Padding="8,4"
+                    Visibility="Collapsed">
+                <TextBlock x:Name="DimensionText"
+                           Foreground="#F8FAFC"
+                           FontFamily="Consolas"
+                           FontSize="12" />
+            </Border>
+            <Border Canvas.Left="24"
+                    Canvas.Top="24"
+                    Background="#E60F172A"
+                    BorderBrush="#334155"
+                    BorderThickness="1"
+                    CornerRadius="6"
+                    Padding="12,8">
+                <TextBlock Text="{Binding [Capture_Hint], Source={x:Static services:LocalizationService.Instance}}"
+                           Foreground="#E2E8F0"
+                           FontSize="13" />
+            </Border>
+        </Canvas>
+    </Grid>
+</Window>
