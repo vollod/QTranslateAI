@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.IO;
 using System.Text;
 using System.Windows.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -6,6 +7,7 @@ using CommunityToolkit.Mvvm.Input;
 using QTranslateAI.Models;
 using QTranslateAI.Services;
 using Win32OpenFileDialog = Microsoft.Win32.OpenFileDialog;
+using Win32SaveFileDialog = Microsoft.Win32.SaveFileDialog;
 using WpfApplication = System.Windows.Application;
 using WpfClipboard = System.Windows.Clipboard;
 
@@ -30,6 +32,10 @@ public partial class ChatViewModel : ObservableObject
     private string _errorBanner = string.Empty;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasStatusBanner))]
+    private string _statusBanner = string.Empty;
+
+    [ObservableProperty]
     private PendingAttachment? _pendingImage;
 
     public ObservableCollection<ChatMessageItem> Messages { get; } = [];
@@ -38,6 +44,7 @@ public partial class ChatViewModel : ObservableObject
     public bool HasPendingImage => PendingImage is not null;
     public bool HasPendingDocuments => PendingDocuments.Count > 0;
     public bool HasErrorBanner => !string.IsNullOrWhiteSpace(ErrorBanner);
+    public bool HasStatusBanner => !string.IsNullOrWhiteSpace(StatusBanner);
 
     public ChatViewModel(
         IAiInferenceService aiService,
@@ -89,6 +96,7 @@ public partial class ChatViewModel : ObservableObject
     public async Task AttachFileFromPathAsync(string filePath)
     {
         ErrorBanner = string.Empty;
+        StatusBanner = string.Empty;
         try
         {
             var attachment = await _docParser.ParseFileAsync(filePath);
@@ -165,6 +173,7 @@ public partial class ChatViewModel : ObservableObject
         }
 
         ErrorBanner = string.Empty;
+        StatusBanner = string.Empty;
         var imageAttachment = PendingImage;
         var docs = PendingDocuments.ToList();
 
@@ -266,6 +275,19 @@ public partial class ChatViewModel : ObservableObject
     }
 
     [RelayCommand]
+    private async Task SaveMessageAsync(ChatMessageItem? item)
+    {
+        if (item is null || string.IsNullOrWhiteSpace(item.Content))
+        {
+            return;
+        }
+
+        await SaveContentWithDialogAsync(
+            item.Content,
+            $"translation_{DateTime.Now:yyyyMMdd_HHmmss}");
+    }
+
+    [RelayCommand]
     private void CopyErrorBanner()
     {
         if (!string.IsNullOrWhiteSpace(ErrorBanner))
@@ -281,7 +303,36 @@ public partial class ChatViewModel : ObservableObject
     }
 
     [RelayCommand]
+    private void DismissStatusBanner()
+    {
+        StatusBanner = string.Empty;
+    }
+
+    [RelayCommand]
     private void CopyAllChat()
+    {
+        var fullText = BuildFullChatText();
+        if (!string.IsNullOrEmpty(fullText))
+        {
+            SetClipboardTextSafe(fullText);
+        }
+    }
+
+    [RelayCommand]
+    private async Task SaveAllChatAsync()
+    {
+        var fullText = BuildFullChatText();
+        if (string.IsNullOrWhiteSpace(fullText))
+        {
+            return;
+        }
+
+        await SaveContentWithDialogAsync(
+            fullText,
+            $"chat_translation_{DateTime.Now:yyyyMMdd_HHmmss}");
+    }
+
+    private string BuildFullChatText()
     {
         var sb = new StringBuilder();
         foreach (var msg in Messages)
@@ -302,10 +353,35 @@ public partial class ChatViewModel : ObservableObject
             sb.AppendLine(ErrorBanner);
         }
 
-        var fullText = sb.ToString().Trim();
-        if (!string.IsNullOrEmpty(fullText))
+        return sb.ToString().Trim();
+    }
+
+    private async Task SaveContentWithDialogAsync(string content, string defaultFileName)
+    {
+        var dlg = new Win32SaveFileDialog
         {
-            SetClipboardTextSafe(fullText);
+            Title = _loc["Chat_DlgSaveTitle"],
+            Filter = "Markdown (*.md)|*.md|Text (*.txt)|*.txt|Word Document (*.docx)|*.docx|All (*.*)|*.*",
+            DefaultExt = ".md",
+            AddExtension = true,
+            FileName = defaultFileName
+        };
+
+        if (dlg.ShowDialog() != true)
+        {
+            return;
+        }
+
+        ErrorBanner = string.Empty;
+        StatusBanner = string.Empty;
+        try
+        {
+            await _docParser.SaveTextAsync(dlg.FileName, content);
+            StatusBanner = $"{_loc["Chat_SavedOk"]}: {Path.GetFileName(dlg.FileName)}";
+        }
+        catch (Exception ex)
+        {
+            ErrorBanner = ex.Message;
         }
     }
 
@@ -339,6 +415,7 @@ public partial class ChatViewModel : ObservableObject
         _streamCts?.Cancel();
         Messages.Clear();
         ErrorBanner = string.Empty;
+        StatusBanner = string.Empty;
     }
 
     private static string BuildUserPromptWithDocs(string userText, IReadOnlyList<PendingAttachment> docs)

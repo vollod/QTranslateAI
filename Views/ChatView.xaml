@@ -34,6 +34,10 @@
                         Style="{StaticResource SecondaryButton}"
                         Command="{Binding CopyAllChatCommand}"
                         Margin="0,0,6,6" />
+                <Button Content="{Binding [Chat_SaveAll], Source={x:Static services:LocalizationService.Instance}}"
+                        Style="{StaticResource SecondaryButton}"
+                        Command="{Binding SaveAllChatCommand}"
+                        Margin="0,0,6,6" />
                 <Button Content="{Binding [Chat_Clear], Source={x:Static services:LocalizationService.Instance}}"
                         Style="{StaticResource SecondaryButton}"
                         Command="{Binding ClearChatCommand}"
@@ -59,7 +63,25 @@
                                 Background="{StaticResource BgSurfaceBrush}">
                             <StackPanel>
                                 <DockPanel Margin="0,0,0,6">
-                                    <TextBlock FontSize="12" FontWeight="SemiBold">
+                                    <StackPanel DockPanel.Dock="Right"
+                                                Orientation="Horizontal"
+                                                HorizontalAlignment="Right"
+                                                Margin="8,0,0,0">
+                                        <Button Content="{Binding [Chat_Save], Source={x:Static services:LocalizationService.Instance}}"
+                                                Style="{StaticResource SecondaryButton}"
+                                                Padding="8,3"
+                                                FontSize="11"
+                                                Margin="0,0,6,0"
+                                                Command="{Binding DataContext.SaveMessageCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                CommandParameter="{Binding}" />
+                                        <Button Content="{Binding [Chat_Copy], Source={x:Static services:LocalizationService.Instance}}"
+                                                Style="{StaticResource SecondaryButton}"
+                                                Padding="8,3"
+                                                FontSize="11"
+                                                Command="{Binding DataContext.CopyMessageCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                CommandParameter="{Binding}" />
+                                    </StackPanel>
+                                    <TextBlock FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center">
                                         <TextBlock.Style>
                                             <Style TargetType="TextBlock">
                                                 <Setter Property="Text" Value="{Binding [Chat_Assistant], Source={x:Static services:LocalizationService.Instance}}" />
@@ -73,14 +95,6 @@
                                             </Style>
                                         </TextBlock.Style>
                                     </TextBlock>
-                                    <Button Content="{Binding [Chat_Copy], Source={x:Static services:LocalizationService.Instance}}"
-                                            DockPanel.Dock="Right"
-                                            HorizontalAlignment="Right"
-                                            Style="{StaticResource SecondaryButton}"
-                                            Padding="8,3"
-                                            FontSize="11"
-                                            Command="{Binding DataContext.CopyMessageCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                            CommandParameter="{Binding}" />
                                 </DockPanel>
 
                                 <Image Source="{Binding PreviewImageBytes, Converter={StaticResource BytesToImg}}"
@@ -120,6 +134,9 @@
                                             <MenuItem Header="{Binding [Chat_CopyFull], Source={x:Static services:LocalizationService.Instance}}"
                                                       Command="{Binding PlacementTarget.Tag.CopyMessageCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
                                                       CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                                            <MenuItem Header="{Binding [Chat_SaveFull], Source={x:Static services:LocalizationService.Instance}}"
+                                                      Command="{Binding PlacementTarget.Tag.SaveMessageCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                                      CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
                                         </ContextMenu>
                                     </RichTextBox.ContextMenu>
                                 </RichTextBox>
@@ -130,8 +147,31 @@
             </ItemsControl>
         </ScrollViewer>
 
-        <!-- Ошибки и миниатюра/документы над полем ввода -->
+        <!-- Статус, ошибки и миниатюра/документы над полем ввода -->
         <StackPanel Grid.Row="2" Margin="0,0,0,8">
+            <Border Background="#064E3B"
+                    BorderBrush="#047857"
+                    BorderThickness="1"
+                    CornerRadius="6"
+                    Padding="10,7"
+                    Margin="0,0,0,8"
+                    Visibility="{Binding HasStatusBanner, Converter={StaticResource BoolToVis}}">
+                <DockPanel>
+                    <Button DockPanel.Dock="Right"
+                            Content="✕"
+                            Style="{StaticResource SecondaryButton}"
+                            Padding="7,2"
+                            FontSize="11"
+                            Margin="8,0,0,0"
+                            Command="{Binding DismissStatusBannerCommand}" />
+                    <TextBlock Text="{Binding StatusBanner}"
+                               Foreground="#A7F3D0"
+                               FontSize="12"
+                               VerticalAlignment="Center"
+                               TextWrapping="Wrap" />
+                </DockPanel>
+            </Border>
+
             <Border Background="#450A0A"
                     BorderBrush="#7F1D1D"
                     BorderThickness="1"

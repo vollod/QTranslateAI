@@ -160,4 +160,40 @@ public sealed class DocumentParserService
 
         return sb.ToString().Trim();
     }
+
+    public async Task SaveTextAsync(string filePath, string content, CancellationToken ct = default)
+    {
+        var ext = Path.GetExtension(filePath);
+        if (ext.Equals(".docx", StringComparison.OrdinalIgnoreCase))
+        {
+            await Task.Run(() =>
+            {
+                ct.ThrowIfCancellationRequested();
+                using var doc = WordprocessingDocument.Create(
+                    filePath,
+                    DocumentFormat.OpenXml.WordprocessingDocumentType.Document);
+                var mainPart = doc.AddMainDocumentPart();
+                var body = new Body();
+                var normalized = (content ?? string.Empty).Replace("\r\n", "\n");
+                foreach (var line in normalized.Split('\n'))
+                {
+                    ct.ThrowIfCancellationRequested();
+                    var run = new Run(new Text(line)
+                    {
+                        Space = DocumentFormat.OpenXml.SpaceProcessingModeValues.Preserve
+                    });
+                    body.AppendChild(new Paragraph(run));
+                }
+                mainPart.Document = new Document(body);
+                mainPart.Document.Save();
+            }, ct).ConfigureAwait(false);
+            return;
+        }
+
+        await File.WriteAllTextAsync(
+            filePath,
+            content ?? string.Empty,
+            new UTF8Encoding(encoderShouldEmitUTF8Identifier: true),
+            ct).ConfigureAwait(false);
+    }
 }
