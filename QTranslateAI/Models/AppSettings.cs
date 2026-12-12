@@ -4,6 +4,19 @@ using System.Text.Json.Serialization;
 
 namespace QTranslateAI.Models;
 
+public sealed class ScreenRegion
+{
+    public int X { get; set; }
+    public int Y { get; set; }
+    public int Width { get; set; }
+    public int Height { get; set; }
+
+    [JsonIgnore]
+    public bool IsValid => Width >= 6 && Height >= 6;
+
+    public string ToShortLabel() => $"{Width}×{Height} ({X},{Y})";
+}
+
 public sealed class AppSettings
 {
     public string UiLanguage { get; set; } = "ru";
@@ -32,10 +45,27 @@ public sealed class AppSettings
     public ExternalImageFormat ExternalImageFormat { get; set; } = ExternalImageFormat.OpenAiVisionBase64;
     public string ExternalApiKey { get; set; } = string.Empty;
 
-    // Настройки OCR
+    // Настройки OCR и игрового OCR по областям (1–3 зоны)
     public string OcrSourceLanguage { get; set; } = "Английский";
     public string OcrTargetLanguage { get; set; } = "Русский";
     public OcrRecognitionMode OcrMode { get; set; } = OcrRecognitionMode.HybridWindowsOcr;
+
+    public int GameOcrRegionCount { get; set; } = 1;
+    public ScreenRegion? GameOcrRegion1 { get; set; }
+    public ScreenRegion? GameOcrRegion2 { get; set; }
+    public ScreenRegion? GameOcrRegion3 { get; set; }
+    public string GameOcrHotkey { get; set; } = "F8";
+    public bool GameOcrShowOverlay { get; set; } = true;
+    public bool GameOcrSpeakResult { get; set; } = false;
+    public int GameOcrOverlayWidth { get; set; } = 780;
+    public int GameOcrOverlayFontSize { get; set; } = 16;
+    public int GameOcrOverlayDurationSec { get; set; } = 11;
+    public bool GameOcrOverlayShowOriginal { get; set; } = true;
+    public bool GameOcrOverlayAtBottom { get; set; } = false;
+    public double? GameOcrOverlayLeft { get; set; }
+    public double? GameOcrOverlayTop { get; set; }
+    public string GameOcrSourceLanguage { get; set; } = "Английский";
+    public OcrRecognitionMode GameOcrMode { get; set; } = OcrRecognitionMode.HybridWindowsOcr;
 
     // Настройки аудио и речи
     public SpeechPipelineMode SpeechPipelineMode { get; set; } = SpeechPipelineMode.ClassicThreeStage;
@@ -72,6 +102,24 @@ public sealed class AppSettings
     public float TtsVolume { get; set; } = 1.2f;
     public bool AutoDucking { get; set; } = true;
 
+    public ScreenRegion? GetGameOcrRegion(int index) => index switch
+    {
+        1 => GameOcrRegion1,
+        2 => GameOcrRegion2,
+        3 => GameOcrRegion3,
+        _ => null
+    };
+
+    public void SetGameOcrRegion(int index, ScreenRegion? region)
+    {
+        switch (index)
+        {
+            case 1: GameOcrRegion1 = region; break;
+            case 2: GameOcrRegion2 = region; break;
+            case 3: GameOcrRegion3 = region; break;
+        }
+    }
+
     public void SanitizeDefaults()
     {
         if (ContextSize <= 0) ContextSize = 4096;
@@ -88,6 +136,12 @@ public sealed class AppSettings
         if (string.IsNullOrWhiteSpace(OrpheusExternalBaseUrl)) OrpheusExternalBaseUrl = "http://localhost:1234/v1";
         if (TtsSpeed <= 0f || float.IsNaN(TtsSpeed)) TtsSpeed = 1.0f;
         if (TtsVolume < 0f || float.IsNaN(TtsVolume)) TtsVolume = 1.2f;
+        GameOcrRegionCount = Math.Clamp(GameOcrRegionCount, 1, 3);
+        if (string.IsNullOrWhiteSpace(GameOcrHotkey)) GameOcrHotkey = "F8";
+        if (string.IsNullOrWhiteSpace(GameOcrSourceLanguage)) GameOcrSourceLanguage = "Английский";
+        GameOcrOverlayWidth = Math.Clamp(GameOcrOverlayWidth <= 0 ? 780 : GameOcrOverlayWidth, 420, 1600);
+        GameOcrOverlayFontSize = Math.Clamp(GameOcrOverlayFontSize <= 0 ? 16 : GameOcrOverlayFontSize, 11, 32);
+        GameOcrOverlayDurationSec = Math.Clamp(GameOcrOverlayDurationSec <= 0 ? 11 : GameOcrOverlayDurationSec, 2, 60);
     }
 
     public string GetActiveBaseUrl() => ProviderMode switch

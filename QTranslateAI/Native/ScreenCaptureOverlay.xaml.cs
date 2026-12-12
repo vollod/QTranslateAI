@@ -4,7 +4,9 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using QTranslateAI.Models;
 using Drawing = System.Drawing;
+using Drawing2D = System.Drawing.Drawing2D;
 using DrawingImaging = System.Drawing.Imaging;
 using Forms = System.Windows.Forms;
 using WpfKeyEventArgs = System.Windows.Input.KeyEventArgs;
@@ -25,10 +27,20 @@ public partial class ScreenCaptureOverlay : Window
     private WpfPoint _startDip;
 
     public byte[]? CapturedPngBytes { get; private set; }
+    public ScreenRegion? SelectedRegionPx { get; private set; }
 
-    public ScreenCaptureOverlay()
+    public ScreenCaptureOverlay() : this(null)
+    {
+    }
+
+    public ScreenCaptureOverlay(string? customHint)
     {
         InitializeComponent();
+
+        if (!string.IsNullOrWhiteSpace(customHint))
+        {
+            HintTextBlock.Text = customHint;
+        }
 
         var bounds = Forms.SystemInformation.VirtualScreen;
         _virtualLeftPx = bounds.Left;
@@ -156,9 +168,94 @@ public partial class ScreenCaptureOverlay : Window
         using var ms = new MemoryStream();
         cropped.Save(ms, DrawingImaging.ImageFormat.Png);
         CapturedPngBytes = ms.ToArray();
+        SelectedRegionPx = new ScreenRegion
+        {
+            X = _virtualLeftPx + cropX,
+            Y = _virtualTopPx + cropY,
+            Width = cropW,
+            Height = cropH
+        };
 
         DialogResult = true;
         Close();
+    }
+
+    public static byte[] CaptureRegionPng(ScreenRegion region)
+    {
+        var bounds = Forms.SystemInformation.VirtualScreen;
+        var x = Math.Clamp(region.X, bounds.Left, bounds.Right - 1);
+        var y = Math.Clamp(region.Y, bounds.Top, bounds.Bottom - 1);
+        var w = Math.Clamp(region.Width, 1, bounds.Right - x);
+        var h = Math.Clamp(region.Height, 1, bounds.Bottom - y);
+
+        using var bmp = new Drawing.Bitmap(w, h, DrawingImaging.PixelFormat.Format32bppArgb);
+        using (var g = Drawing.Graphics.FromImage(bmp))
+        {
+            g.CopyFromScreen(x, y, 0, 0, new Drawing.Size(w, h));
+        }
+
+        using var ms = new MemoryStream();
+        bmp.Save(ms, DrawingImaging.ImageFormat.Png);
+        return ms.ToArray();
+    }
+
+    public static byte[] StitchRegionsToPng(IReadOnlyList<(int Index, byte[] PngBytes)> captures)
+    {
+        if (captures.Count == 0)
+        {
+            return [];
+        }
+
+        if (captures.Count == 1)
+        {
+            return captures[0].PngBytes;
+        }
+
+        var loaded = new List<(int Index, Drawing.Bitmap Bitmap)>();
+        try
+        {
+            foreach (var (index, bytes) in captures)
+            {
+                using var ms = new MemoryStream(bytes);
+                using var temp = new Drawing.Bitmap(ms);
+                loaded.Add((index, new Drawing.Bitmap(temp)));
+            }
+
+            const int headerHeight = 24;
+            const int gap = 8;
+            var maxWidth = loaded.Max(x => x.Bitmap.Width);
+            var totalHeight = loaded.Sum(x => headerHeight + x.Bitmap.Height) + gap * (loaded.Count - 1);
+
+            using var canvas = new Drawing.Bitmap(maxWidth, totalHeight, DrawingImaging.PixelFormat.Format32bppArgb);
+            using (var g = Drawing.Graphics.FromImage(canvas))
+            {
+                g.SmoothingMode = Drawing2D.SmoothingMode.AntiAlias;
+                g.Clear(Drawing.Color.FromArgb(255, 11, 15, 23));
+                using var headerBrush = new Drawing.SolidBrush(Drawing.Color.FromArgb(255, 30, 41, 59));
+                using var textBrush = new Drawing.SolidBrush(Drawing.Color.FromArgb(255, 147, 197, 253));
+                using var font = new Drawing.Font("Segoe UI", 10f, Drawing.FontStyle.Bold);
+
+                var y = 0;
+                foreach (var (index, bmp) in loaded)
+                {
+                    g.FillRectangle(headerBrush, 0, y, maxWidth, headerHeight);
+                    g.DrawString($"[{index}]", font, textBrush, 8, y + 3);
+                    g.DrawImageUnscaled(bmp, 0, y + headerHeight);
+                    y += headerHeight + bmp.Height + gap;
+                }
+            }
+
+            using var outMs = new MemoryStream();
+            canvas.Save(outMs, DrawingImaging.ImageFormat.Png);
+            return outMs.ToArray();
+        }
+        finally
+        {
+            foreach (var (_, bmp) in loaded)
+            {
+                bmp.Dispose();
+            }
+        }
     }
 
     private static BitmapSource ToBitmapSource(Drawing.Bitmap bitmap)

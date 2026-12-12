@@ -41,7 +41,8 @@
                     BorderThickness="1"
                     CornerRadius="6"
                     Padding="12,8">
-                <TextBlock Text="{Binding [Capture_Hint], Source={x:Static services:LocalizationService.Instance}}"
+                <TextBlock x:Name="HintTextBlock"
+                           Text="{Binding [Capture_Hint], Source={x:Static services:LocalizationService.Instance}}"
                            Foreground="#E2E8F0"
                            FontSize="13" />
             </Border>

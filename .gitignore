@@ -1,0 +1,30 @@
+# Visual Studio / Rider / .NET build artifacts
+.vs/
+.idea/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+[Bb]in/
+[Oo]bj/
+[Dd]ebug/
+[Rr]elease/
+x64/
+x86/
+publish/
+artifacts/
+
+# User local settings
+user_settings.json
+**/user_settings.json
+
+# Large local AI model weights & TTS binaries (do not push to GitHub)
+*.gguf
+*.bin
+*.onnx
+*.onnx.json
+piper/
+
+# OS files
+Thumbs.db
+.DS_Store

@@ -14,7 +14,8 @@ public sealed record AiChatRequest(
     IReadOnlyList<byte[]>? Images = null,
     int? OverrideMaxTokens = null,
     float? OverrideTemperature = null,
-    IReadOnlyList<byte[]>? AudioWavClips = null);
+    IReadOnlyList<byte[]>? AudioWavClips = null,
+    bool SuppressThinking = false);
 
 public sealed record AiMemoryStatus(
     bool IsLoaded,

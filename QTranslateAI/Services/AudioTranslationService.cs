@@ -579,7 +579,8 @@ public sealed class AudioTranslationService : IDisposable
             History: [],
             UserPrompt: original,
             OverrideMaxTokens: 96,
-            OverrideTemperature: 0.1f);
+            OverrideTemperature: 0.1f,
+            SuppressThinking: true);
 
         var fullBuilder = new StringBuilder();
         var phraseBuffer = new StringBuilder();
@@ -657,7 +658,8 @@ public sealed class AudioTranslationService : IDisposable
             UserPrompt: userPrompt,
             OverrideMaxTokens: 128,
             OverrideTemperature: 0.15f,
-            AudioWavClips: [normalizedWav]);
+            AudioWavClips: [normalizedWav],
+            SuppressThinking: true);
 
         var fullBuilder = new StringBuilder();
         var phraseBuffer = new StringBuilder();
@@ -730,7 +732,8 @@ public sealed class AudioTranslationService : IDisposable
                 History: [],
                 UserPrompt: fullTranslation,
                 OverrideMaxTokens: 96,
-                OverrideTemperature: 0.1f);
+                OverrideTemperature: 0.1f,
+                SuppressThinking: true);
 
             var ruFallback = await _aiService.CompleteAsync(fallbackReq, settings, ct).ConfigureAwait(false);
             ruFallback = CleanAudioLlmOutput(ruFallback);
@@ -1100,6 +1103,16 @@ public sealed class AudioTranslationService : IDisposable
         }
 
         var withoutThink = ThinkTagRegex.Replace(text, string.Empty);
+        var unclosedIdx = withoutThink.IndexOf("<think>", StringComparison.OrdinalIgnoreCase);
+        if (unclosedIdx >= 0)
+        {
+            var tail = withoutThink[(unclosedIdx + "<think>".Length)..];
+            var markerMatch = Regex.Match(tail, @"(?:^|\n)\s*(?:Перевод|Translation)\s*:\s*", RegexOptions.IgnoreCase);
+            withoutThink = markerMatch.Success
+                ? tail[(markerMatch.Index + markerMatch.Length)..]
+                : withoutThink[..unclosedIdx];
+        }
+
         var sb = new StringBuilder(withoutThink.Length);
         foreach (var ch in withoutThink)
         {

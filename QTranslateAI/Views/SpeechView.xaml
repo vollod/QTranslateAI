@@ -11,6 +11,7 @@
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
                 <RowDefinition Height="*" />
             </Grid.RowDefinitions>
 
@@ -199,8 +200,176 @@
                 </Grid>
             </Border>
 
+            <!-- Игровой OCR по 1–3 заранее размеченным областям -->
+            <Border Grid.Row="2" Style="{StaticResource CardBorder}" Padding="12,10" Margin="0,0,0,10">
+                <StackPanel>
+                    <DockPanel Margin="0,0,0,8">
+                        <WrapPanel DockPanel.Dock="Right" HorizontalAlignment="Right" VerticalAlignment="Center">
+                            <RadioButton GroupName="GameOcrMode"
+                                         Content="{Binding [Ocr_Hybrid], Source={x:Static services:LocalizationService.Instance}}"
+                                         Style="{StaticResource SegmentedRadio}"
+                                         IsChecked="{Binding GameOcrMode, Converter={StaticResource EnumEquals}, ConverterParameter=HybridWindowsOcr}"
+                                         Margin="0,0,6,2" />
+                            <RadioButton GroupName="GameOcrMode"
+                                         Content="{Binding [Ocr_VlmDirect], Source={x:Static services:LocalizationService.Instance}}"
+                                         Style="{StaticResource SegmentedRadio}"
+                                         IsChecked="{Binding GameOcrMode, Converter={StaticResource EnumEquals}, ConverterParameter=VlmDirect}"
+                                         Margin="0,0,0,2" />
+                        </WrapPanel>
+                        <TextBlock Text="{Binding [Speech_GameOcrTitle], Source={x:Static services:LocalizationService.Instance}}"
+                                   FontSize="13"
+                                   FontWeight="SemiBold"
+                                   VerticalAlignment="Center"
+                                   TextTrimming="CharacterEllipsis"
+                                   Margin="0,0,10,0" />
+                    </DockPanel>
+
+                    <WrapPanel VerticalAlignment="Center" Margin="0,0,0,8">
+                        <TextBlock Text="{Binding [Speech_GameOcrCount], Source={x:Static services:LocalizationService.Instance}}"
+                                   VerticalAlignment="Center"
+                                   FontSize="12"
+                                   Foreground="{StaticResource TextSecondaryBrush}"
+                                   Margin="0,0,8,4" />
+                        <RadioButton GroupName="GameOcrCount"
+                                     Content="1"
+                                     Style="{StaticResource SegmentedRadio}"
+                                     IsChecked="{Binding GameOcrRegionCount, Converter={StaticResource EnumEquals}, ConverterParameter=1}"
+                                     Margin="0,0,4,4" />
+                        <RadioButton GroupName="GameOcrCount"
+                                     Content="2"
+                                     Style="{StaticResource SegmentedRadio}"
+                                     IsChecked="{Binding GameOcrRegionCount, Converter={StaticResource EnumEquals}, ConverterParameter=2}"
+                                     Margin="0,0,4,4" />
+                        <RadioButton GroupName="GameOcrCount"
+                                     Content="3"
+                                     Style="{StaticResource SegmentedRadio}"
+                                     IsChecked="{Binding GameOcrRegionCount, Converter={StaticResource EnumEquals}, ConverterParameter=3}"
+                                     Margin="0,0,12,4" />
+
+                        <Button Content="{Binding [Speech_GameOcrMarkBtn], Source={x:Static services:LocalizationService.Instance}}"
+                                Style="{StaticResource PrimaryButton}"
+                                Padding="10,5"
+                                Command="{Binding MarkGameOcrRegionsCommand}"
+                                Margin="0,0,6,4" />
+                        <Button Content="{Binding [Speech_GameOcrTestBtn], Source={x:Static services:LocalizationService.Instance}}"
+                                Style="{StaticResource SecondaryButton}"
+                                Padding="10,5"
+                                Command="{Binding TriggerGameOcrCommand}"
+                                Margin="0,0,6,4" />
+                        <Button Content="{Binding [Speech_GameOcrClearBtn], Source={x:Static services:LocalizationService.Instance}}"
+                                Style="{StaticResource SecondaryButton}"
+                                Padding="10,5"
+                                Command="{Binding ClearGameOcrRegionsCommand}"
+                                Margin="0,0,0,4" />
+                    </WrapPanel>
+
+                    <WrapPanel VerticalAlignment="Center" Margin="0,0,0,6">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,12,4">
+                            <TextBlock Text="{Binding [Speech_GameOcrHotkey], Source={x:Static services:LocalizationService.Instance}}"
+                                       VerticalAlignment="Center"
+                                       FontSize="11.5"
+                                       Foreground="{StaticResource TextSecondaryBrush}"
+                                       Margin="0,0,6,0" />
+                            <ComboBox ItemsSource="{Binding GameOcrHotkeyPresets}"
+                                      SelectedItem="{Binding GameOcrHotkey}"
+                                      Style="{StaticResource DarkComboBox}"
+                                      Width="116" />
+                        </StackPanel>
+
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,14,4">
+                            <TextBlock Text="{Binding [Speech_GameOcrSrcLang], Source={x:Static services:LocalizationService.Instance}}"
+                                       VerticalAlignment="Center"
+                                       FontSize="11.5"
+                                       Foreground="{StaticResource TextSecondaryBrush}"
+                                       Margin="0,0,6,0" />
+                            <ComboBox ItemsSource="{Binding GameOcrSourceLanguages}"
+                                      SelectedItem="{Binding SelectedGameOcrSourceLanguage}"
+                                      DisplayMemberPath="LocalizedName"
+                                      Style="{StaticResource DarkComboBox}"
+                                      Width="148" />
+                        </StackPanel>
+
+                        <CheckBox IsChecked="{Binding GameOcrShowOverlay}"
+                                  Foreground="{StaticResource TextPrimaryBrush}"
+                                  VerticalAlignment="Center"
+                                  Margin="0,0,14,4"
+                                  Content="{Binding [Speech_GameOcrOverlay], Source={x:Static services:LocalizationService.Instance}}" />
+
+                        <CheckBox IsChecked="{Binding GameOcrSpeakResult}"
+                                  Foreground="{StaticResource TextPrimaryBrush}"
+                                  VerticalAlignment="Center"
+                                  Margin="0,0,0,4"
+                                  Content="{Binding [Speech_GameOcrSpeak], Source={x:Static services:LocalizationService.Instance}}" />
+                    </WrapPanel>
+
+                    <WrapPanel VerticalAlignment="Center" Margin="0,0,0,6" IsEnabled="{Binding GameOcrShowOverlay}">
+                        <StackPanel Width="155" Margin="0,0,14,4">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="{Binding [Speech_GameOcrWidth], Source={x:Static services:LocalizationService.Instance}}" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" />
+                                <TextBlock Grid.Column="1" Text="{Binding GameOcrOverlayWidth}" FontFamily="Consolas" FontSize="11.5" FontWeight="SemiBold" Foreground="#93C5FD" />
+                            </Grid>
+                            <Slider Minimum="420" Maximum="1400" TickFrequency="20" IsSnapToTickEnabled="True" Value="{Binding GameOcrOverlayWidth}" Margin="0,2,0,0" />
+                        </StackPanel>
+
+                        <StackPanel Width="125" Margin="0,0,14,4">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="{Binding [Speech_GameOcrFontSize], Source={x:Static services:LocalizationService.Instance}}" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" />
+                                <TextBlock Grid.Column="1" Text="{Binding GameOcrOverlayFontSize}" FontFamily="Consolas" FontSize="11.5" FontWeight="SemiBold" Foreground="#93C5FD" />
+                            </Grid>
+                            <Slider Minimum="11" Maximum="28" TickFrequency="1" IsSnapToTickEnabled="True" Value="{Binding GameOcrOverlayFontSize}" Margin="0,2,0,0" />
+                        </StackPanel>
+
+                        <StackPanel Width="135" Margin="0,0,14,4">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="{Binding [Speech_GameOcrDuration], Source={x:Static services:LocalizationService.Instance}}" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" />
+                                <TextBlock Grid.Column="1" Text="{Binding GameOcrOverlayDurationSec}" FontFamily="Consolas" FontSize="11.5" FontWeight="SemiBold" Foreground="#34D399" />
+                            </Grid>
+                            <Slider Minimum="2" Maximum="30" TickFrequency="1" IsSnapToTickEnabled="True" Value="{Binding GameOcrOverlayDurationSec}" Margin="0,2,0,0" />
+                        </StackPanel>
+
+                        <CheckBox IsChecked="{Binding GameOcrOverlayShowOriginal}"
+                                  Foreground="{StaticResource TextPrimaryBrush}"
+                                  VerticalAlignment="Center"
+                                  Margin="0,0,14,4"
+                                  Content="{Binding [Speech_GameOcrShowOrig], Source={x:Static services:LocalizationService.Instance}}" />
+
+                        <CheckBox IsChecked="{Binding GameOcrOverlayAtBottom}"
+                                  Foreground="{StaticResource TextPrimaryBrush}"
+                                  VerticalAlignment="Center"
+                                  Margin="0,0,12,4"
+                                  Content="{Binding [Speech_GameOcrPosBottom], Source={x:Static services:LocalizationService.Instance}}" />
+
+                        <Button Content="{Binding [Speech_GameOcrResetPos], Source={x:Static services:LocalizationService.Instance}}"
+                                Style="{StaticResource SecondaryButton}"
+                                Padding="8,3"
+                                FontSize="11.5"
+                                VerticalAlignment="Center"
+                                Margin="0,0,0,4"
+                                Command="{Binding ResetGameOcrOverlayPositionCommand}" />
+                    </WrapPanel>
+
+                    <TextBlock Text="{Binding GameOcrRegionsSummary}"
+                               FontFamily="Consolas"
+                               FontSize="11.5"
+                               Foreground="#93C5FD"
+                               TextWrapping="Wrap" />
+                </StackPanel>
+            </Border>
+
             <!-- Управление прослушиванием и индикатор уровня громкости -->
-            <Border Grid.Row="2" Style="{StaticResource CardBorder}" Padding="12,8" Margin="0,0,0,10">
+            <Border Grid.Row="3" Style="{StaticResource CardBorder}" Padding="12,8" Margin="0,0,0,10">
                 <WrapPanel VerticalAlignment="Center">
                     <Button Command="{Binding ToggleListeningCommand}"
                             MinWidth="160"
@@ -243,7 +412,7 @@
             </Border>
 
             <!-- Живая лента субтитров -->
-            <Border Grid.Row="3" Style="{StaticResource CardBorder}" MinHeight="150">
+            <Border Grid.Row="4" Style="{StaticResource CardBorder}" MinHeight="150">
                 <DockPanel>
                     <TextBlock DockPanel.Dock="Top"
                                Text="{Binding [Speech_FeedTitle], Source={x:Static services:LocalizationService.Instance}}"

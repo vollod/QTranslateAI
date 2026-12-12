@@ -46,6 +46,10 @@ public sealed class EnumEqualsConverter : IValueConverter
     {
         if (value is bool b && b && parameter is not null)
         {
+            if (targetType == typeof(int) && int.TryParse(parameter.ToString(), CultureInfo.InvariantCulture, out var intValue))
+            {
+                return intValue;
+            }
             return Enum.Parse(targetType, parameter.ToString()!, true);
         }
         return System.Windows.Data.Binding.DoNothing;

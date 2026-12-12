@@ -11,31 +11,6 @@
 
 ---
 
-<details>
-<summary><b>📸 Посмотреть скриншоты интерфейса</b></summary>
-<br>
-<p align="center">
-  <img src="docs/chat.png" alt="Чат" width="750"><br>
-  <em>Мультимодальный чат с переводом изображений и документов</em>
-</p>
-<p align="center">
-  <img src="docs/ocr.png" alt="Экранный OCR" width="750"><br>
-  <em>Экранный OCR-переводчик по горячей клавише (Ctrl+Shift+S)</em>
-</p>
-<p align="center">
-  <img src="docs/speech-translation.png" alt="Перевод речи" width="750"><br>
-  <em>Синхронный перевод системного звука в реальном времени с лентой субтитров</em>
-</p>
-<p align="center">
-  <img src="docs/model-settings.png" alt="Настройки модели" width="750"><br>
-  <em>Настройки локальных моделей GGUF, внешних серверов и движков озвучки TTS</em>
-</p>
-</details>
-
-
----
-
-
 ## Содержание
 - [Основные возможности](#основные-возможности)
 - [Архитектура речевого конвейера](#архитектура-речевого-конвейера)
@@ -123,7 +98,7 @@
 ### Вариант 1: Через командную строку (.NET CLI)
 
 ```powershell
-git clone https://github.com/vollod/QTranslateAI.git
+git clone https://github.com/<ваш-логин>/QTranslateAI.git
 cd QTranslateAI
 
 dotnet restore
@@ -175,15 +150,6 @@ dotnet publish QTranslateAI\QTranslateAI.csproj -c Release -r win-x64 --self-con
 | **3*. Orpheus-3B-TTS** | `orpheus-3b-tts-multilingual-Q4_K_M.gguf` + `snac_24khz.onnx` | `orpheus-3b-tts-multilingual-Q8_0.gguf` + `snac_24khz.onnx` |
 
 > **Примечание:** для **Piper TTS** рядом с `<голос>.onnx` должен находиться `<голос>.onnx.json`; для **Orpheus-3B-TTS** требуется ONNX-декодер `snac_24khz.onnx`.
-
-> **Примечание:** готовые модели можно скачать на сайте **[Hugging Face](https://huggingface.co)**. Для **Piper TTS** рядом с `<голос>.onnx` должен находиться `<голос>.onnx.json`; для **Orpheus-3B-TTS** требуется ONNX-декодер `snac_24khz.onnx`.
-
----
-
-### Важно о мультимодальных проекторах (`mmproj-*.gguf`)
-Проекторы бывают **двух разных типов** и не взаимозаменяемы:
-- **Визуальные (для OCR и изображений)** — работают только с VLM-моделями (`Qwen2.5-VL`, `MiniCPM-V`, `LLaVA`) и отвечают за распознавание скриншотов и картинок.
-- **Голосовые / аудио-проекторы (для речи)** — работают только с Audio-LLM (`Qwen2-Audio`, `Qwen2.5-Omni`, `Ultravox`) и отвечают за прямой перевод звука без Whisper.
 
 ---
 

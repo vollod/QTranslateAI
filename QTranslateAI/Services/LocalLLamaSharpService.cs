@@ -1784,10 +1784,12 @@ public sealed class LocalLLamaSharpService : IDisposable
     private static string FormatPrompt(LLamaWeights weights, AiChatRequest request, int imageCount, string mediaMarker)
     {
         var rawTemplate = weights.NativeHandle.GetTemplate(null, strict: false);
+        var supportsThinkingTag = !string.IsNullOrWhiteSpace(rawTemplate) &&
+                                  rawTemplate.Contains("<think>", StringComparison.Ordinal);
         if (!string.IsNullOrWhiteSpace(rawTemplate) &&
             rawTemplate.Contains("<|im_start|>", StringComparison.Ordinal))
         {
-            return BuildChatMlPrompt(request, imageCount, mediaMarker);
+            return BuildChatMlPrompt(request, imageCount, mediaMarker, request.SuppressThinking && supportsThinkingTag);
         }
 
         var userBuilder = new StringBuilder();
@@ -1827,6 +1829,10 @@ public sealed class LocalLLamaSharpService : IDisposable
             var formatted = LLamaTemplate.Encoding.GetString(template.Apply()).TrimEnd('\0');
             if (!string.IsNullOrWhiteSpace(formatted))
             {
+                if (request.SuppressThinking && supportsThinkingTag && !formatted.Contains("<think>", StringComparison.Ordinal))
+                {
+                    formatted += "<think>\n\n</think>\n\n";
+                }
                 return formatted;
             }
         }
@@ -1835,10 +1841,10 @@ public sealed class LocalLLamaSharpService : IDisposable
             // Fallback к ChatML, если в GGUF отсутствует встроенный chat_template или Jinja2 не распознан llama_chat_apply_template
         }
 
-        return BuildChatMlPrompt(request, imageCount, mediaMarker);
+        return BuildChatMlPrompt(request, imageCount, mediaMarker, request.SuppressThinking && supportsThinkingTag);
     }
 
-    private static string BuildChatMlPrompt(AiChatRequest request, int imageCount, string mediaMarker)
+    private static string BuildChatMlPrompt(AiChatRequest request, int imageCount, string mediaMarker, bool injectNoThinkPrefill)
     {
         var sb = new StringBuilder();
         if (!string.IsNullOrWhiteSpace(request.SystemPrompt))
@@ -1865,6 +1871,10 @@ public sealed class LocalLLamaSharpService : IDisposable
         }
         sb.Append(request.UserPrompt.Trim());
         sb.Append("<|im_end|>\n<|im_start|>assistant\n");
+        if (injectNoThinkPrefill)
+        {
+            sb.Append("<think>\n\n</think>\n\n");
+        }
         return sb.ToString();
     }
 
